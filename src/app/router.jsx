@@ -4,21 +4,23 @@ import ClienteForm from "../features/cliente/page/ClienteForm";
 import ClientePage from "../features/cliente/page/ClientePage";
 import EmpresaForm from "../features/empresa/page/EmpresaForm";
 import EmpresaPage from "../features/empresa/page/empresaPage";
-import { default as Home, default as HomePage } from "../features/home/page/Home";
+import { default as HomePage } from "../features/home/page/Home";
 import ProdutoForm from "../features/produto/page/ProdutoForm";
 import ProdutoPage from "../features/produto/page/ProdutoPage";
 import VotoForm from "../features/voto/page/VotoForm";
 import VotoPage from "../features/voto/page/VotoPage";
+import ProtectedRoute from "../shared/util/ProtectedRoute";
+
 
 export default function Router() {
 
     return (
         <BrowserRouter>
             <Routes>
-                <Route path="/home" element={<Home />} />
-                <Route path="/auth  " element={<AuthenticationForm />} />
-                <Route path="/home" element={<HomePage />} />
-                <Route path="/cliente" element={<ClientePage />} />
+                <Route path="/" element={<AuthenticationForm />} />
+                <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>}/>
+                <Route path="/auth" element={<AuthenticationForm />} />
+                <Route path="/cliente" element={<ProtectedRoute><ClientePage /></ProtectedRoute>} />
                 <Route path="/produto" element={<ProdutoPage />} />
                 <Route path="/empresa" element={<EmpresaPage />} />
                 <Route path="/voto" element={<VotoPage />} />

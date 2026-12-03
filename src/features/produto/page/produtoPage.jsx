@@ -25,7 +25,8 @@ export default function ProdutoPage() {
         descricao: "",
         valorUnitario: "",
         tempoEntregaMinimo: "",
-        tempoEntregaMaximo: ""
+        tempoEntregaMaximo: "",
+        imagem: ""
     });
 
     const [menuFiltro, setMenuFiltro] = useState(false);
@@ -95,7 +96,7 @@ export default function ProdutoPage() {
         if (!confirm("Deseja realmente excluir este produto?")) {
             return;
         }
-    
+
         try {
             await remover(MAPPING_CONTROLLER_PRODUTO, id);
             await carregar();
@@ -112,7 +113,7 @@ export default function ProdutoPage() {
                 MAPPING_CONTROLLER_PRODUTO,
                 id
             );
-    
+
             setProduto({
                 id: data.id,
                 categoria: data.categoria ?? {},
@@ -121,9 +122,10 @@ export default function ProdutoPage() {
                 descricao: data.descricao ?? "",
                 valorUnitario: data.valorUnitario ?? "",
                 tempoEntregaMinimo: data.tempoEntregaMinimo ?? "",
-                tempoEntregaMaximo: data.tempoEntregaMaximo ?? ""
+                tempoEntregaMaximo: data.tempoEntregaMaximo ?? "",
+                imagem: data.imagem ?? ""
             });
-    
+
             document.getElementById('modal-detalhar').showModal();
         } catch (erro) {
             toast.error("Erro ao carregar produto.");
@@ -205,6 +207,7 @@ export default function ProdutoPage() {
                         <table className="table table-zebra">
                             <thead>
                                 <tr style={{ textAlign: 'center' }}>
+                                    <th>Produto</th>
                                     <th>Código</th>
                                     <th>Categoria</th>
                                     <th>Título</th>
@@ -217,9 +220,20 @@ export default function ProdutoPage() {
                             <tbody>
                                 {lista.map(prod => (
                                     <tr key={prod.id}>
+                                        <td style={{ textAlign: 'center' }}>
+                                            {prod.imagem ? (
+                                                <img
+                                                    src={`/imagens_cadastradas/${prod.imagem}`}
+                                                    alt="Imagem do produto"
+                                                    className="w-20 h-20 object-contain border border-gray-300 rounded-lg p-1 mx-auto"
+                                                />
+                                            ) : (
+                                                <span className="text-gray-400 text-xs">Sem imagem</span>
+                                            )}
+                                        </td>
                                         <td style={{ textAlign: 'center' }}>{prod.codigo}</td>
                                         <td style={{ textAlign: 'center' }}>{prod.categoria?.descricao}</td>
-                                        <td style={{ width: '35%' }}>{prod.titulo}</td>
+                                        <td style={{ width: '30%' }}>{prod.titulo}</td>
                                         <td style={{ textAlign: 'center' }}>
                                             {prod.valorUnitario?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                         </td>
@@ -244,6 +258,15 @@ export default function ProdutoPage() {
                 <div className="modal-box">   
                     <h3 className="font-bold text-lg">Dados do Produto</h3>
                     <div className="divider" />
+                    {produto.imagem && (
+                        <div className="flex justify-center mb-4">
+                            <img
+                                src={`/imagens_cadastradas/${produto.imagem}`}
+                                alt="Imagem do produto"
+                                className="w-32 h-32 object-contain border border-gray-300 rounded-lg p-2"
+                            />
+                        </div>
+                    )}
                     <p className="py-4">
                         <strong>Categoria:</strong> {produto.categoria?.descricao}
                     </p>

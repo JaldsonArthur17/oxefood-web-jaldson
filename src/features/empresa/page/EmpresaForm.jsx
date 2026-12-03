@@ -8,11 +8,13 @@ import Footer from "../../../shared/components/Footer";
 import Menu from "../../../shared/components/Menu";
 import SaveButton from "../../../shared/components/SaveButton";
 import { atualizarPorId, buscarPorId, cadastrar } from "../../../shared/services/crudService";
-import { MAPPING_CONTROLLER_EMPRESA } from "../service/empresaService";
+import { MAPPING_CONTROLLER_EMPRESA, saveLogo } from "../service/empresaService";
 
 export default function EmpresaForm() {
 
     const { idEmpresa } = useParams();
+    const [logo, setLogo] = useState(null);
+    const [preview, setPreview] = useState(null);
     const [empresa, setEmpresa] = useState({
         site: "",
         cnpj: "",
@@ -20,7 +22,8 @@ export default function EmpresaForm() {
         nomeEmpresarial: "",
         nomeFantasia: "",
         fone: "",
-        foneAlternativo: ""
+        foneAlternativo: "",
+        logo: ""
     });
 
     useEffect(() => {
@@ -39,10 +42,38 @@ export default function EmpresaForm() {
                 nomeEmpresarial: data.nomeEmpresarial ?? "",
                 nomeFantasia: data.nomeFantasia ?? "",
                 fone: data.fone ?? "",
-                foneAlternativo: data.foneAlternativo ?? ""
+                foneAlternativo: data.foneAlternativo ?? "",
+                logo: data.logo ?? ""
             });
         } catch (erro) {
             toast.error("Erro ao carregar empresa.");
+        }
+    }
+
+    const handleLogoChange = (event) => {
+        const file = event.target.files[0];
+        setLogo(file);
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+        } else {
+            setPreview(null);
+        }
+    };
+
+    async function atualizaLogo(idEmpresaParam) {
+        try {
+            let formData = new FormData();
+            formData.append('logo', logo);
+            await saveLogo(idEmpresaParam, formData);
+            toast.success("Logo cadastrada com sucesso!");
+        } catch (erro) {
+            console.log(erro);
+            toast.error("Erro ao tentar salvar a logo da empresa.");
         }
     }
 
@@ -51,9 +82,15 @@ export default function EmpresaForm() {
             if (idEmpresa) {
                 await atualizarPorId(MAPPING_CONTROLLER_EMPRESA, idEmpresa, empresa);
                 toast.success("Empresa alterada com sucesso!");
+                if (logo) {
+                    await atualizaLogo(idEmpresa);
+                }
             } else {
-                await cadastrar(MAPPING_CONTROLLER_EMPRESA, empresa);
+                const empresaCadastrada = await cadastrar(MAPPING_CONTROLLER_EMPRESA, empresa);
                 toast.success("Empresa cadastrada com sucesso!");
+                if (logo) {
+                    await atualizaLogo(empresaCadastrada.id);
+                }
             }
         } catch (erro) {
             toast.error("Erro ao salvar empresa.");
@@ -79,7 +116,7 @@ export default function EmpresaForm() {
                     </div>
                     <div className="divider divider-info" />
                     <div className="overflow-x-auto" style={{ padding: '30px' }}>
-                        <form>
+                        <form onSubmit={(e) => e.preventDefault()}>
                             <div className="flex w-full">
                                 <div className="card rounded-box grid grow p-8" style={{ padding: '30px' }}>
                                     <fieldset className="fieldset w-full">
@@ -143,6 +180,50 @@ export default function EmpresaForm() {
                                             onAccept={(value) => setEmpresa({ ...empresa, foneAlternativo: value })}
                                             className="input input-bordered w-full" id="foneAlternativo" />
                                     </fieldset>
+                                </div>
+                            </div>
+
+                            {/* Seção delogo*/}
+                            <div className="flex w-full">
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '30px' }}>
+                                    <fieldset className="fieldset w-full">
+                                        <label className="fieldset-legend" htmlFor="logo">
+                                            Logo da Empresa
+                                        </label>
+                                        <input
+                                            type="file"
+                                            id="logo"
+                                            accept="image/*"
+                                            onChange={handleLogoChange}
+                                            className="file-input file-input-bordered w-full"
+                                        />
+                                    </fieldset>
+
+                                    {preview && (
+                                        <div className="mt-4">
+                                            <p className="text-sm font-semibold text-gray-600 mb-2">
+                                                Pré-visualização da logo:
+                                            </p>
+                                            <img
+                                                src={preview}
+                                                alt="Pré-visualização da logo"
+                                                className="w-40 h-40 object-contain border border-gray-300 rounded-lg p-2"
+                                            />
+                                        </div>
+                                    )}
+
+                                    {!preview && empresa.logo && (
+                                        <div className="mt-4">
+                                            <p className="text-sm font-semibold text-gray-600 mb-2">
+                                                Logo cadastrada:
+                                            </p>
+                                            <img
+                                                src={`/imagens_cadastradas/${empresa.logo}`}
+                                                alt="Logo da empresa"
+                                                className="w-40 h-40 object-contain border border-gray-300 rounded-lg p-2"
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

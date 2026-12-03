@@ -16,13 +16,13 @@ export default function EmpresaPage() {
     const [empresa, setEmpresa] = useState({
         id: null,
         nomeEmpresarial: "",
-        nomeFantasia:"",
+        nomeFantasia: "",
         cnpj: "",
-        inscricaoEstadual:"",
+        inscricaoEstadual: "",
         site: "",
         fone: "",
-        foneAlternativo:"",
-
+        foneAlternativo: "",
+        logo: ""
     });
 
     useEffect(() => {
@@ -39,27 +39,22 @@ export default function EmpresaPage() {
     }
 
     async function confirmarRemover(id) {
-           if (!confirm("Deseja realmente excluir esta empresa?")) {
+        if (!confirm("Deseja realmente excluir esta empresa?")) {
             return;
         }
     
         try {
-    
             await remover(MAPPING_CONTROLLER_EMPRESA, id);
             await carregar();
             toast.success("Empresa removida com sucesso!");
-    
         } catch (erro) {
-    
             console.error(erro);
             toast.error("Erro ao tentar remover a empresa.");
         }
     }
 
     async function detalhar(id) {
-    
         try {
-        
             const data = await buscarPorId(
                 MAPPING_CONTROLLER_EMPRESA,
                 id
@@ -73,11 +68,11 @@ export default function EmpresaPage() {
                 inscricaoEstadual: data.inscricaoEstadual ?? "",
                 site: data.site ?? "",
                 fone: data.fone ?? "",
-                foneAlternativo: data.foneAlternativo ?? ""
+                foneAlternativo: data.foneAlternativo ?? "",
+                logo: data.logo ?? ""
             });
     
-            document.getElementById('modal-detalhar').showModal()
-    
+            document.getElementById('modal-detalhar').showModal();
         } catch (erro) {
             toast.error("Erro ao carregar empresa.");
         }
@@ -104,6 +99,7 @@ export default function EmpresaPage() {
                         <table className="table table-zebra">
                             <thead>
                                 <tr style={{ textAlign: 'center' }}>
+                                    <th>Logo</th>
                                     <th>Nome Fantasia</th>
                                     <th>Nome Empresarial</th>
                                     <th>CNPJ</th>
@@ -114,6 +110,17 @@ export default function EmpresaPage() {
                             <tbody>
                                 {lista.map(empresa => (
                                     <tr key={empresa.id}>
+                                        <td style={{ textAlign: 'center' }}>
+                                            {empresa.logo ? (
+                                                <img
+                                                    src={`/imagens_cadastradas/${empresa.logo}`}
+                                                    alt="Logo"
+                                                    className="w-16 h-16 object-contain border border-gray-300 rounded-lg p-1 mx-auto"
+                                                />
+                                            ) : (
+                                                <span className="text-gray-400 text-xs">Sem logo</span>
+                                            )}
+                                        </td>
                                         <td style={{ width: '25%' }}>{empresa.nomeFantasia}</td>
                                         <td style={{ width: '25%' }}>{empresa.nomeEmpresarial}</td>
                                         <td style={{ textAlign: 'center' }}>{empresa.cnpj}</td>
@@ -132,10 +139,20 @@ export default function EmpresaPage() {
                     </div>
                 </div>
             </div>
+
             <dialog id="modal-detalhar" className="modal">
                 <div className="modal-box">   
                     <h3 className="font-bold text-lg">Dados da Empresa</h3>
                     <div className="divider" />
+                    {empresa.logo && (
+                        <div className="flex justify-center mb-4">
+                            <img
+                                src={`/imagens_cadastradas/${empresa.logo}`}
+                                alt="Logo da empresa"
+                                className="w-32 h-32 object-contain border border-gray-300 rounded-lg p-2"
+                            />
+                        </div>
+                    )}
                     <p className="py-4"> 
                         <strong>Nome Empresarial:</strong> {empresa.nomeEmpresarial}
                     </p>
@@ -164,6 +181,7 @@ export default function EmpresaPage() {
                     </div>
                 </div>
             </dialog>
+
             <Footer />
         </div>
     );

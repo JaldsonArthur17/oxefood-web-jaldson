@@ -30,7 +30,7 @@ export const createJWTToken = (token) => {
 export const logout = () => {
 
     localStorage.clear()
-    delete axios.defaults.headers.common['Authorization'];
+    delete api.defaults.headers.common['Authorization'];
 }
 
 export const isTokenExpired = () => {

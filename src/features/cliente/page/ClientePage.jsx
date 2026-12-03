@@ -3,18 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs";
 import CrudActions from "../../../shared/components/CrudActions";
+import FilterButton from "../../../shared/components/FilterButton";
 import Footer from "../../../shared/components/Footer";
 import Menu from "../../../shared/components/Menu";
 import NewButton from "../../../shared/components/NewButton";
 import { buscarPorId, listar, remover } from "../../../shared/services/crudService";
 import { formatarData } from "../../../shared/util/dateUtils";
-import { MAPPING_CONTROLLER_CLIENTE } from "../service/clienteService";
+import { filtrar, MAPPING_CONTROLLER_CLIENTE } from "../service/clienteService";
 
 export default function ClientePage() {
 
-   const [lista, setLista] = useState([]);
-   const navigate = useNavigate();
-       const [cliente, setCliente] = useState({
+    const [lista, setLista] = useState([]);
+    const navigate = useNavigate();
+    const [cliente, setCliente] = useState({
         id: null,
         nome: "",
         cpf: "",
@@ -23,114 +24,179 @@ export default function ClientePage() {
         dataNascimento: ""
     });
 
+    const [menuFiltro, setMenuFiltro] = useState(false);
+    const [nome, setNome] = useState();
+    const [cpf, setCpf] = useState();
 
-   useEffect(() => {
-       carregar();
-   }, []);
+    useEffect(() => {
+        carregar();
+    }, []);
 
-   async function carregar() {
-       const data = await listar(MAPPING_CONTROLLER_CLIENTE);
-       setLista(data);
-   }
+    async function carregar() {
+        const data = await listar(MAPPING_CONTROLLER_CLIENTE);
+        setLista(data);
+    }
 
-   function editar(id) {
+    function handleMenuFiltro() {
+        if (menuFiltro === true) {
+            setMenuFiltro(false);
+        } else {
+            setMenuFiltro(true);
+        }
+    }
+
+    function handleChangeNome(value) {
+        filtrarClientes(value, cpf);
+    }
+
+    function handleChangeCpf(value) {
+        filtrarClientes(nome, value);
+    }
+
+    async function filtrarClientes(nomeParam, cpfParam) {
+        let formData = new FormData();
+
+        if (nomeParam !== undefined) {
+            setNome(nomeParam);
+            formData.append('nome', nomeParam);
+        }
+
+        if (cpfParam !== undefined) {
+            setCpf(cpfParam);
+            formData.append('cpf', cpfParam);
+        }
+
+        const data = await filtrar(formData);
+        setLista(data);
+    }
+
+    function editar(id) {
         navigate(`/cliente-form/${id}`);
-
-   }
-
-   async function confirmarRemover(id) {
-       if (confirm("Deseja realmente excluir este cliente?")) {
-           console.log(id);
-       }
-           try {
-
-        await remover(MAPPING_CONTROLLER_CLIENTE, id);
-        await carregar();
-        toast.success("Cliente removido com sucesso!");
-
-    } catch (erro) {
-
-        console.error(erro);
-        toast.error("Erro ao tentar remover o cliente.");
     }
 
-   }
+    async function confirmarRemover(id) {
+        if (!confirm("Deseja realmente excluir este cliente?")) {
+            return;
+        }
 
-
-   async function detalhar(id) {
-
-    try {
-    
-        const data = await buscarPorId(
-            MAPPING_CONTROLLER_CLIENTE,
-            id
-        );
-
-        setCliente({
-            id: data.id,
-            nome: data.nome ?? "",
-            cpf: data.cpf ?? "",
-            foneCelular: data.foneCelular ?? "",
-            foneFixo: data.foneFixo ?? "",
-            dataNascimento: data.dataNascimento ?? ""
-        });
-
-        document.getElementById('modal-detalhar').showModal()
-
-    } catch (erro) {
-        toast.error("Erro ao carregar cliente.");
+        try {
+            await remover(MAPPING_CONTROLLER_CLIENTE, id);
+            await carregar();
+            toast.success("Cliente removido com sucesso!");
+        } catch (erro) {
+            console.error(erro);
+            toast.error("Erro ao tentar remover o cliente.");
+        }
     }
-}
 
+    async function detalhar(id) {
+        try {
+            const data = await buscarPorId(
+                MAPPING_CONTROLLER_CLIENTE,
+                id
+            );
 
-   return (
-       <div>
-           <Menu />
-           <Breadcrumbs items={[
-               { label: "Cliente" },
-               { label: "Listar" }
-           ]} />
+            setCliente({
+                id: data.id,
+                nome: data.nome ?? "",
+                cpf: data.cpf ?? "",
+                foneCelular: data.foneCelular ?? "",
+                foneFixo: data.foneFixo ?? "",
+                dataNascimento: data.dataNascimento ?? ""
+            });
 
-           <div style={{ marginTop: '40px', marginLeft: '10%', marginRight: '10%' }}>
-<div className="overflow-x-auto shadow-sm">
-                   <div className="flex items-center justify-between mb-6" style={{marginTop: '20px', marginLeft: '10px', marginRight: '10px'}}>
-                       <h1 className="text-3xl font-bold text-gray-800">
-                           Clientes
-                       </h1>
-                       <NewButton destino="/cliente-form" />
-                   </div>
-                   <div className="divider divider-info" />
-                   <div className="overflow-x-auto" style={{marginTop: '30px'}}>
-                       <table className="table table-zebra">
-                           <thead>
-                               <tr style={{textAlign: 'center'}}>
-                                   <th>Nome</th>
-                                   <th>CPF</th>
-                                   <th>Data de Nascimento</th>
-                                   <th>Ações</th>
-                               </tr>
-                           </thead>
-                           <tbody>
-                               {lista.map(cliente => (
-                                   <tr key={cliente.id}>
-                                       <td style={{width: '50%'}}>{cliente.nome}</td>
-                                       <td style={{textAlign: 'center'}}>{cliente.cpf}</td>
-                                       <td style={{textAlign: 'center'}}>{formatarData(cliente.dataNascimento)}</td>
-                                       <td style={{textAlign: 'center'}}>
-                                           <CrudActions
-                                                onDetail={() => detalhar(cliente.id)}
-                                               onEdit={() => editar(cliente.id)}
-                                               onDelete={() => confirmarRemover(cliente.id)}
-                                           />
-                                       </td>
-                                   </tr>
-                               ))}
-                           </tbody>
-                       </table>
-                   </div>
-               </div>
-           </div>
-                       <dialog id="modal-detalhar" className="modal">
+            document.getElementById('modal-detalhar').showModal();
+
+        } catch (erro) {
+            toast.error("Erro ao carregar cliente.");
+        }
+    }
+
+    return (
+        <div>
+            <Menu />
+            <Breadcrumbs items={[
+                { label: "Cliente" },
+                { label: "Listar" }
+            ]} />
+
+            <div style={{ marginTop: '40px', marginLeft: '10%', marginRight: '10%' }}>
+                <div className="overflow-x-auto shadow-sm">
+                    <div className="flex items-center justify-between mb-6" style={{ marginTop: '20px', marginLeft: '10px', marginRight: '10px' }}>
+                        <h1 className="text-3xl font-bold text-gray-800">
+                            Clientes
+                        </h1>
+                        <div className="flex items-center gap-2">
+                            <FilterButton onClick={() => handleMenuFiltro()} />
+                            <NewButton destino="/cliente-form" />
+                        </div>
+                    </div>
+
+                    {menuFiltro ? (
+                        <div className="overflow-x-auto" style={{ padding: '30px' }}>
+                            <div className="flex w-full">
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '10px' }}>
+                                    <fieldset className="fieldset w-full">
+                                        <label className="fieldset-legend" htmlFor="nome">Nome</label>
+                                        <input
+                                            type="text"
+                                            id="nome"
+                                            className="input input-bordered w-full"
+                                            value={nome || ""}
+                                            onChange={e => handleChangeNome(e.target.value)}
+                                        />
+                                    </fieldset>
+                                </div>
+
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '10px' }}>
+                                    <fieldset className="fieldset w-full">
+                                        <label className="fieldset-legend" htmlFor="cpf">CPF</label>
+                                        <input
+                                            type="text"
+                                            id="cpf"
+                                            className="input input-bordered w-full"
+                                            value={cpf || ""}
+                                            onChange={e => handleChangeCpf(e.target.value)}
+                                        />
+                                    </fieldset>
+                                </div>
+                            </div>
+                        </div>
+                    ) : ""}
+
+                    <div className="divider divider-info" />
+                    <div className="overflow-x-auto" style={{ marginTop: '30px' }}>
+                        <table className="table table-zebra">
+                            <thead>
+                                <tr style={{ textAlign: 'center' }}>
+                                    <th>Nome</th>
+                                    <th>CPF</th>
+                                    <th>Data de Nascimento</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {lista.map(itemCliente => (
+                                    <tr key={itemCliente.id}>
+                                        <td style={{ width: '50%' }}>{itemCliente.nome}</td>
+                                        <td style={{ textAlign: 'center' }}>{itemCliente.cpf}</td>
+                                        <td style={{ textAlign: 'center' }}>{formatarData(itemCliente.dataNascimento)}</td>
+                                        <td style={{ textAlign: 'center' }}>
+                                            <CrudActions
+                                                onDetail={() => detalhar(itemCliente.id)}
+                                                onEdit={() => editar(itemCliente.id)}
+                                                onDelete={() => confirmarRemover(itemCliente.id)}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <dialog id="modal-detalhar" className="modal">
                 <div className="modal-box">   
                     <h3 className="font-bold text-lg">Dados do Cliente</h3>
                     <div className="divider" />
@@ -157,7 +223,7 @@ export default function ClientePage() {
                 </div>
             </dialog>
 
-           <Footer />
-       </div>
-   );
+            <Footer />
+        </div>
+    );
 }

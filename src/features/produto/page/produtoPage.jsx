@@ -3,27 +3,35 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import Breadcrumbs from "../../../shared/components/Breadcrumbs";
 import CrudActions from "../../../shared/components/CrudActions";
+import FilterButton from "../../../shared/components/FilterButton";
 import Footer from "../../../shared/components/Footer";
 import Menu from "../../../shared/components/Menu";
 import NewButton from "../../../shared/components/NewButton";
 import { buscarPorId, listar, remover } from "../../../shared/services/crudService";
-import { MAPPING_CONTROLLER_PRODUTO } from "../service/produtoService";
+import { MAPPING_CONTROLLER_CATEGORIA_PRODUTO } from "../../categoriaproduto/service/categoriaProdutoService";
+import { filtrar, MAPPING_CONTROLLER_PRODUTO } from "../service/produtoService";
 
 export default function ProdutoPage() {
 
     const [lista, setLista] = useState([]);
-    const [listaCategoria, setListaCategoria] = useState([]);
+    const [listaCategoriaProduto, setListaCategoriaProduto] = useState([]);
     const navigate = useNavigate();
+
     const [produto, setProduto] = useState({
         id: null,
         codigo: "",
-        categoria: "",
+        categoria: {},
         titulo: "",
         descricao: "",
         valorUnitario: "",
         tempoEntregaMinimo: "",
-        tempoEntregaMaximo:""
+        tempoEntregaMaximo: ""
     });
+
+    const [menuFiltro, setMenuFiltro] = useState(false);
+    const [codigo, setCodigo] = useState();
+    const [titulo, setTitulo] = useState();
+    const [idCategoria, setIdCategoria] = useState();
 
     useEffect(() => {
         carregar();
@@ -32,6 +40,51 @@ export default function ProdutoPage() {
     async function carregar() {
         const data = await listar(MAPPING_CONTROLLER_PRODUTO);
         setLista(data);
+
+        const listaCategoria = await listar(MAPPING_CONTROLLER_CATEGORIA_PRODUTO);
+        setListaCategoriaProduto(listaCategoria);
+    }
+
+    function handleMenuFiltro() {
+        if (menuFiltro === true) {
+            setMenuFiltro(false);
+        } else {
+            setMenuFiltro(true);
+        }
+    }
+
+    function handleChangeCodigo(value) {
+        filtrarProdutos(value, titulo, idCategoria);
+    }
+
+    function handleChangeTitulo(value) {
+        filtrarProdutos(codigo, value, idCategoria);
+    }
+
+    function handleChangeCategoriaProduto(value) {
+        filtrarProdutos(codigo, titulo, value);
+    }
+
+    async function filtrarProdutos(codigoParam, tituloParam, idCategoriaParam) {
+        let formData = new FormData();
+
+        if (codigoParam !== undefined) {
+            setCodigo(codigoParam);
+            formData.append('codigo', codigoParam);
+        }
+
+        if (tituloParam !== undefined) {
+            setTitulo(tituloParam);
+            formData.append('titulo', tituloParam);
+        }
+
+        if (idCategoriaParam !== undefined) {
+            setIdCategoria(idCategoriaParam);
+            formData.append('idCategoria', idCategoriaParam);
+        }
+
+        const data = await filtrar(formData);
+        setLista(data);
     }
 
     function editar(id) {
@@ -39,26 +92,22 @@ export default function ProdutoPage() {
     }
 
     async function confirmarRemover(id) {
-           if (!confirm("Deseja realmente excluir este produto?")) {
+        if (!confirm("Deseja realmente excluir este produto?")) {
             return;
         }
     
         try {
-    
             await remover(MAPPING_CONTROLLER_PRODUTO, id);
             await carregar();
             toast.success("Produto removido com sucesso!");
-    
         } catch (erro) {
-    
             console.error(erro);
             toast.error("Erro ao tentar remover o Produto.");
         }
     }
+
     async function detalhar(id) {
-    
         try {
-        
             const data = await buscarPorId(
                 MAPPING_CONTROLLER_PRODUTO,
                 id
@@ -66,6 +115,7 @@ export default function ProdutoPage() {
     
             setProduto({
                 id: data.id,
+                categoria: data.categoria ?? {},
                 codigo: data.codigo ?? "",
                 titulo: data.titulo ?? "",
                 descricao: data.descricao ?? "",
@@ -74,8 +124,7 @@ export default function ProdutoPage() {
                 tempoEntregaMaximo: data.tempoEntregaMaximo ?? ""
             });
     
-            document.getElementById('modal-detalhar').showModal()
-    
+            document.getElementById('modal-detalhar').showModal();
         } catch (erro) {
             toast.error("Erro ao carregar produto.");
         }
@@ -95,8 +144,62 @@ export default function ProdutoPage() {
                         <h1 className="text-3xl font-bold text-gray-800">
                             Produtos
                         </h1>
-                        <NewButton destino="/produto-form" />
+                        <div className="flex items-center gap-2">
+                            <FilterButton onClick={() => handleMenuFiltro()} />
+                            <NewButton destino="/produto-form" />
+                        </div>
                     </div>
+
+                    {menuFiltro ? (
+                        <div className="overflow-x-auto" style={{ padding: '30px' }}>
+                            <div className="flex w-full">
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '10px' }}>
+                                    <fieldset className="fieldset w-full">
+                                        <label className="fieldset-legend" htmlFor="titulo">Título</label>
+                                        <input
+                                            type="text"
+                                            id="titulo"
+                                            className="input input-bordered w-full"
+                                            value={titulo || ""}
+                                            onChange={e => handleChangeTitulo(e.target.value)}
+                                        />
+                                    </fieldset>
+                                </div>
+
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '10px' }}>
+                                    <fieldset className="fieldset w-full">
+                                        <label className="fieldset-legend" htmlFor="codigo">Código do Produto</label>
+                                        <input
+                                            type="text"
+                                            id="codigo"
+                                            className="input input-bordered w-full"
+                                            value={codigo || ""}
+                                            onChange={e => handleChangeCodigo(e.target.value)}
+                                        />
+                                    </fieldset>
+                                </div>
+
+                                <div className="card rounded-box grid grow p-8" style={{ padding: '10px' }}>
+                                    <fieldset className="fieldset">
+                                        <legend className="fieldset-legend">Categoria</legend>
+                                        <select
+                                            className="select w-full"
+                                            value={idCategoria || ""}
+                                            onChange={(e) => handleChangeCategoriaProduto(e.target.value)}
+                                        >
+                                            <option value="">Selecione ...</option>
+                                            {listaCategoriaProduto.map((categoria, index) => (
+                                                <option key={index} value={categoria.id}>
+                                                    {categoria.descricao}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </fieldset>
+                                </div>
+                            </div>
+                        </div>
+                    ) : ""}
+
                     <div className="divider divider-info" />
                     <div className="overflow-x-auto" style={{ marginTop: '30px' }}>
                         <table className="table table-zebra">
@@ -112,21 +215,21 @@ export default function ProdutoPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {lista.map(produto => (
-                                    <tr key={produto.id}>
-                                        <td style={{textAlign: 'center'}}>{produto.codigo}</td>
-                                        <td style={{ textAlign: 'center' }}>{produto.codigo}</td>
-                                        <td style={{ width: '35%' }}>{produto.titulo}</td>
+                                {lista.map(prod => (
+                                    <tr key={prod.id}>
+                                        <td style={{ textAlign: 'center' }}>{prod.codigo}</td>
+                                        <td style={{ textAlign: 'center' }}>{prod.categoria?.descricao}</td>
+                                        <td style={{ width: '35%' }}>{prod.titulo}</td>
                                         <td style={{ textAlign: 'center' }}>
-                                            {produto.valorUnitario?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                            {prod.valorUnitario?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                         </td>
-                                        <td style={{ textAlign: 'center' }}>{produto.tempoEntregaMinimo}</td>
-                                        <td style={{ textAlign: 'center' }}>{produto.tempoEntregaMaximo}</td>
+                                        <td style={{ textAlign: 'center' }}>{prod.tempoEntregaMinimo}</td>
+                                        <td style={{ textAlign: 'center' }}>{prod.tempoEntregaMaximo}</td>
                                         <td style={{ textAlign: 'center' }}>
                                             <CrudActions
-                                                onDetail={() => detalhar(produto.id)}
-                                                onEdit={() => editar(produto.id)}
-                                                onDelete={() => confirmarRemover(produto.id)}
+                                                onDetail={() => detalhar(prod.id)}
+                                                onEdit={() => editar(prod.id)}
+                                                onDelete={() => confirmarRemover(prod.id)}
                                             />
                                         </td>
                                     </tr>
@@ -136,18 +239,19 @@ export default function ProdutoPage() {
                     </div>
                 </div>
             </div>
+
             <dialog id="modal-detalhar" className="modal">
                 <div className="modal-box">   
                     <h3 className="font-bold text-lg">Dados do Produto</h3>
                     <div className="divider" />
                     <p className="py-4">
-                    <strong>Categoria:</strong> {produto.categoria.descricao}
+                        <strong>Categoria:</strong> {produto.categoria?.descricao}
                     </p>
                     <p className="py-4"> 
-                        <strong>Codigo:</strong> {produto.codigo}
+                        <strong>Código:</strong> {produto.codigo}
                     </p>
                     <p className="py-4">
-                        <strong>Titulo:</strong> {produto.titulo}
+                        <strong>Título:</strong> {produto.titulo}
                     </p>
                     <p className="py-4">
                         <strong>Descrição:</strong> {produto.descricao}
@@ -168,24 +272,6 @@ export default function ProdutoPage() {
                     </div>
                 </div>
             </dialog>
-            
-                <fieldset className="fieldset">
-                <legend className="fieldset-legend">Categoria</legend>
-                <select
-                className="select  w-full"
-                value={produto.idCategoria}
-                onChange={(e) =>
-                setProduto({ ...produto, idCategoria: e.target.value })
-                }
-                >
-                <option value="">Selecione ...</option>
-                {listaCategoria.map((categoria, index) => (
-                <option key={index} value={categoria.id}>
-                {categoria.descricao}
-                </option>
-                ))}
-                </select>
-                </fieldset>
 
             <Footer />
         </div>
